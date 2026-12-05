@@ -14,6 +14,9 @@ servers:
   - url: http://localhost:3000/
     description: Local development server
 
+security:
+  - BearerAuth: []
+
 tags:
   - name: Hospitals
     description: Browse hospitals and discover hospitals by location.
@@ -23,6 +26,8 @@ tags:
     description: Book, view, cancel, and reschedule appointments.
   - name: Users
     description: Retrieve and update user profiles.
+  - name: Auth
+    description: Login, logout, and authenticated homepage.
   - name: Specializations
     description: Browse available medical specializations.
   - name: Discovery
@@ -1343,8 +1348,213 @@ paths:
                     example: Internal server error
 
   # ==================================================
-  # USERS
+  # AUTH / USERS
   # ==================================================
+
+  /users/login:
+    post:
+      tags:
+        - Auth
+        - Users
+      summary: Log in
+      operationId: login
+      description: "Authenticates a user and returns a JWT. Send this token as Authorization Bearer on protected routes."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: lucious65@yahoo.com
+                password:
+                  type: string
+                  format: password
+                  example: DevOnly123!
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 502
+                      name:
+                        type: string
+                        example: Colton Mante
+                      email:
+                        type: string
+                        example: Lucious65@yahoo.com
+        "401":
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Invalid email or password
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /users/logout:
+    post:
+      tags:
+        - Auth
+        - Users
+      summary: Log out
+      operationId: logout
+      description: JWT logout is client-side. Discard the stored token after this call.
+      security: []
+      responses:
+        "200":
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Logged out successfully. Discard the token on the client.
+
+  /users/homepage:
+    get:
+      tags:
+        - Auth
+        - Users
+      summary: Authenticated homepage
+      operationId: homepage
+      description: Home screen payload for the logged-in user. Missing database fields use fallback values.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Home screen data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      lastestPrescription:
+                        type: object
+                        properties:
+                          prescriptionHeader:
+                            type: object
+                            properties:
+                              doctorName:
+                                type: string
+                                example: Dr. Ahmed Khan
+                              doctorSpecialty:
+                                type: string
+                                example: Cardiologist
+                              visitDate:
+                                type: string
+                                example: "2026-12-03"
+                              visitNo:
+                                type: string
+                                example: VIS-1001
+                          prescriptionList:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                brandName:
+                                  type: string
+                                  example: Panadol
+                                dosage:
+                                  type: string
+                                  example: 500 mg
+                                frequency:
+                                  type: string
+                                  example: Twice a day
+                                genericName:
+                                  type: string
+                                  example: Paracetamol
+                                visitDate:
+                                  type: string
+                                  example: "2026-12-03"
+                                visitNo:
+                                  type: string
+                                  example: VIS-1001
+                      upcomingAppointment:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            bookingDate:
+                              type: string
+                              example: "2026-12-08"
+                            bookingID:
+                              type: string
+                              example: BK-1001
+                            doctorID:
+                              type: string
+                              example: DOC-101
+                            doctorName:
+                              type: string
+                              example: Dr. Sarah Ahmed
+                            doctorSpecialty:
+                              type: string
+                              example: Dermatologist
+                            endTime:
+                              type: string
+                              example: 11:30 AM
+                            isAttended:
+                              type: string
+                              example: "No"
+                            startTime:
+                              type: string
+                              example: 11:00 AM
+                  error_message:
+                    type: ["string", "null"]
+                    example: null
+                  request_id:
+                    type: string
+                    example: REQ-123456
+                  status:
+                    type: integer
+                    example: 200
+                  apiName:
+                    type: string
+                    example: HomeScreen
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Authorization token is required
 
   /users/{user_id}:
     get:
@@ -1536,6 +1746,13 @@ paths:
 # ==================================================
 
 components:
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "JWT from POST /users/login. Use the header Authorization Bearer token."
 
   # ----------------------------
   # Parameters
