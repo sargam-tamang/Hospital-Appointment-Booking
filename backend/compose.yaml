@@ -2,7 +2,7 @@
 services:
   db:
     image: postgis/postgis:17-3.5
-    container_name: my-node-postgres
+    container_name: postgres-db
     restart: unless-stopped
 
     environment:
@@ -25,7 +25,7 @@ services:
 
   app:
     build: .
-    container_name: my-node-app
+    container_name: backend-app
     restart: unless-stopped
 
     ports:
@@ -44,7 +44,16 @@ services:
         npx knex migrate:latest &&
         npx knex seed:run &&
         npm start
+        node scripts/h3res6_index.js
       "
+
+  redis:
+    image: redis:latest
+    container_name: redis-server
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
 
 volumes:
   postgres_data:
+  redis_data:
