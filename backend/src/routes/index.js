@@ -7,9 +7,12 @@ import docRoutes from "./docRoutes.js";
 import appointmentRoutes from "./appointmentRoutes.js";
 import prescriptionRoutes from  "./prescriptionRoutes.js";
 import chatRoutes from "./charRoutes.js";
+import { authenticate } from "../middleware/auth.js";
 
 
 const router = express.Router();
+
+router.use(authenticate);
 
 router.use("/users", userRoutes);
 router.use("/doctors", docRoutes);
@@ -25,11 +28,55 @@ const openapiFile = fs.readFileSync(
   
   const swaggerDocument = YAML.parse(openapiFile);
   
-  // Swagger UI
   router.use(
-    '/api-docs',
+    "/api-docs",
     swaggerUi.serve,
-    swaggerUi.setup(swaggerDocument)
+    swaggerUi.setup(swaggerDocument, {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+      customJsStr: `
+        (function () {
+          const originalFetch = window.fetch.bind(window);
+
+          function applyBearerToken(token) {
+            const apply = function () {
+              if (window.ui && typeof window.ui.preauthorizeApiKey === "function") {
+                window.ui.preauthorizeApiKey("BearerAuth", token);
+                return true;
+              }
+              return false;
+            };
+            if (!apply()) {
+              setTimeout(apply, 200);
+            }
+          }
+
+          function clearBearerToken() {
+            if (window.ui && window.ui.authActions && window.ui.authActions.logout) {
+              window.ui.authActions.logout(["BearerAuth"]);
+            }
+          }
+
+          window.fetch = async function () {
+            const response = await originalFetch.apply(this, arguments);
+            try {
+              const requestUrl = String(arguments[0] && arguments[0].url ? arguments[0].url : arguments[0]);
+              if (response.ok && requestUrl.indexOf("/users/login") !== -1) {
+                const data = await response.clone().json();
+                if (data && data.token) {
+                  applyBearerToken(data.token);
+                }
+              }
+              if (response.ok && requestUrl.indexOf("/users/logout") !== -1) {
+                clearBearerToken();
+              }
+            } catch (error) {}
+            return response;
+          };
+        })();
+      `,
+    })
   );
 
 export default router;

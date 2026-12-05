@@ -4,7 +4,7 @@ import prescriptionController from "../controllers/prescriptionController.js";
 const router = express.Router();
 
 
-router.get("/:user_id", prescriptionController.getPrescriptions);
-router.post("/:user_id", prescriptionController.createPrescription);
+router.get("/", prescriptionController.getPrescriptions);
+router.post("/", prescriptionController.createPrescription);
 
 export default router;
