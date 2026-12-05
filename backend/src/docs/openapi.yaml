@@ -467,28 +467,14 @@ paths:
       tags:
         - Doctors
       parameters:
-        - name: lat
+        - name: address
           in: query
           required: false
-          description: User latitude. Defaults to UEL London.
+          description: User address. Defaults to UEL London.
           schema:
-            type: number
-            format: float
-            minimum: -90
-            maximum: 90
-            default: 51.5048
-          example: 51.5048
-        - name: lng
-          in: query
-          required: false
-          description: User longitude. Defaults to UEL London.
-          schema:
-            type: number
-            format: float
-            minimum: -180
-            maximum: 180
-            default: 0.0583
-          example: 0.0583
+            type: string
+            default: University of east london
+          example: University of east london
         - name: radius
           in: query
           required: false
