@@ -279,7 +279,12 @@ const getAllUsers = async (req, res) => {
 
 const getUserById = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = req.user?.id;
+    if (!id) {
+      return res.status(401).json({
+        error: "Authorization token is required",
+      });
+    }
     const user = await db("users")
       .select("id", "name", "email", "created_at", "updated_at")
       .where("id", id)

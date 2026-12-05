@@ -5,6 +5,60 @@ import { getH3Index, getNeighbouringCells } from "../utils/h3.js";
 
 const CACHE_TTL = 10 * 24 * 60 * 60 * 1000; //10 days
 
+const DOCTOR_FIELD_FALLBACKS = {
+    aboutDoctor: "Registered doctor with qualified skills.",
+    doctorExperience: "Not available",
+    doctorID: "DOC-UNKNOWN",
+    doctorImageUrl: "",
+    doctorName: "Doctor",
+    doctorType: "Specialist",
+    specialtyID: "SPEC-UNKNOWN",
+    specialtyImageURL: "",
+    specialtyName: "General Practitioner",
+};
+
+const valueOrFallback = (value, fallback) => {
+    if (value === null || value === undefined || value === "") {
+        return fallback;
+    }
+    return value;
+};
+
+const formatSpecialtyName = (specialization) => {
+    if (!specialization) {
+        return DOCTOR_FIELD_FALLBACKS.specialtyName;
+    }
+
+    return specialization
+        .split("_")
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
+};
+
+const mapDoctorListItem = (doctor) => {
+    const fullName = [doctor.first_name, doctor.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+
+    return {
+        aboutDoctor: valueOrFallback(doctor.about, DOCTOR_FIELD_FALLBACKS.aboutDoctor),
+        doctorExperience: DOCTOR_FIELD_FALLBACKS.doctorExperience,
+        doctorID: doctor.id != null ? `DOC-${doctor.id}` : DOCTOR_FIELD_FALLBACKS.doctorID,
+        doctorImageUrl: DOCTOR_FIELD_FALLBACKS.doctorImageUrl,
+        doctorName: fullName ? `Dr. ${fullName}` : DOCTOR_FIELD_FALLBACKS.doctorName,
+        doctorType: doctor.specialization
+            ? (doctor.specialization === "general_practitioner" ? "General Practitioner" : "Specialist")
+            : DOCTOR_FIELD_FALLBACKS.doctorType,
+        specialtyID: doctor.specialization
+            ? `SPEC-${String(doctor.specialization).toUpperCase()}`
+            : DOCTOR_FIELD_FALLBACKS.specialtyID,
+        specialtyImageURL: DOCTOR_FIELD_FALLBACKS.specialtyImageURL,
+        specialtyName: formatSpecialtyName(doctor.specialization),
+    };
+};
+
 const getCachedDoctors = async (key) => {
     try {
         const cached = await redis.get(key);
@@ -148,9 +202,16 @@ export const getDoctors = async (req, res) => {
         const result = {
             success: true,
             message: "Nearby doctors fetched successfully",
-            data: paginatedDoctors,
+            data: {
+                availability: null,
+                doctors: paginatedDoctors.map(mapDoctorListItem),
+            },
             currentPage: page,
             totalPages,
+            error_message: null,
+            request_id: `REQ-DOCTOR-${Date.now()}`,
+            status: 200,
+            apiName: "DoctorList",
         };
 
         return res.status(200).json(result);

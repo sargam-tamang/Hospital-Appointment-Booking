@@ -11,7 +11,7 @@ router.get("/homepage", userController.homepage);
 
 
 router.get("/", userController.getAllUsers);
-router.get("/:id", userController.getUserById);
+router.get("/me", userController.getUserById);
 
 
 export default router;

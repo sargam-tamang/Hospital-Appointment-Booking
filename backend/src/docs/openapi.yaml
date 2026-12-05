@@ -531,50 +531,34 @@ paths:
                     type: string
                     example: Nearby doctors fetched successfully
                   data:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id:
-                          type: integer
-                          example: 1
-                        first_name:
-                          type: string
-                          example: Sarah
-                        last_name:
-                          type: string
-                          example: Johnson
-                        about:
-                          type: string
-                          example: General practitioner providing comprehensive primary healthcare.
-                        email:
-                          type: string
-                          example: sarah.johnson@example.com
-                        hospital_id:
-                          type: integer
-                          example: 2
-                        specialization:
-                          type: string
-                          example: general_practitioner
-                        hospital_name:
-                          type: string
-                          example: Royal London Hospital
-                        hospital_latitude:
-                          type: number
-                          example: 51.518
-                        hospital_longitude:
-                          type: number
-                          example: -0.059
-                        distance_meters:
-                          type: number
-                          description: Distance from the supplied coordinates to the hospital.
-                          example: 1842.5
-                  totalPages:
-                    type: integer
-                    example: 3
+                    type: object
+                    properties:
+                      availability:
+                        type: ["object", "null"]
+                        description: Availability is not stored for this list. Returns null.
+                        example: null
+                      doctors:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/DoctorListItem'
                   currentPage:
                     type: integer
                     example: 1
+                  totalPages:
+                    type: integer
+                    example: 3
+                  error_message:
+                    type: ["string", "null"]
+                    example: null
+                  request_id:
+                    type: string
+                    example: REQ-DOCTOR-1733400000000
+                  status:
+                    type: integer
+                    example: 200
+                  apiName:
+                    type: string
+                    example: DoctorList
         "400":
           description: Invalid location or search radius
           content:
@@ -817,20 +801,14 @@ paths:
   # =================================================
 
 
-  /prescriptions/{user_id}:
+  /prescriptions:
     get:
-      summary: Get all prescriptions for a patient
-      description: Retrieves all prescriptions associated with a specific patient.
+      summary: Get prescriptions for the authenticated patient
+      description: |
+        Retrieves prescriptions for the user identified by the bearer token.
+        Fields that are not stored use a fallback value.
       tags:
         - Prescriptions
-      parameters:
-        - name: user_id
-          in: path
-          required: true
-          description: The ID of the patient
-          schema:
-            type: integer
-          example: 503
       responses:
         "200":
           description: Prescriptions retrieved successfully
@@ -839,95 +817,67 @@ paths:
               schema:
                 type: object
                 properties:
-                  message:
-                    type: string
-                    example: Prescriptions retrieved successfully
-                  count:
-                    type: integer
-                    example: 2
                   data:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id:
-                          type: integer
-                          example: 1
-                        user_id:
-                          type: integer
-                          example: 503
-                        doctor_id:
-                          type: integer
-                          example: 1
-                        med_name:
-                          type: string
-                          example: Omeprazole
-                        med_type:
-                          type: string
-                          enum:
-                            - tablet
-                            - capsule
-                            - syrup
-                            - injection
-                            - ointment
-                            - inhaler
-                            - other
-                          example: capsule
-                        dosage:
-                          type: string
-                          example: 20mg
-                        morning:
-                          type: boolean
-                          example: true
-                        afternoon:
-                          type: boolean
-                          example: false
-                        evening:
-                          type: boolean
-                          example: false
-                        instructions:
-                          type: string
-                          nullable: true
-                          example: Take before breakfast
-                        start_date:
-                          type: string
-                          format: date
-                          example: "2026-11-05"
-                        end_date:
-                          type: string
-                          format: date
-                          nullable: true
-                          example: "2026-11-19"
-                        create_at:
-                          type: string
-                          format: date-time
-                          example: "2026-11-05T09:30:00.000Z"
-        "400":
-          description: Invalid user ID
+                    type: object
+                    properties:
+                      prescriptionDetail:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PrescriptionDetail'
+                  error_message:
+                    type: ["string", "null"]
+                    example: null
+                  request_id:
+                    type: string
+                    example: REQ-PRESCRIPTION-1733400000000
+                  status:
+                    type: integer
+                    example: 200
+                  apiName:
+                    type: string
+                    example: PrescriptionDetail
+        "401":
+          description: Missing or invalid token
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  message:
+                  error:
                     type: string
-                    example: A valid user ID is required
+                    example: Authorization token is required
         "500":
           description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      prescriptionDetail:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PrescriptionDetail'
+                  error_message:
+                    type: string
+                    example: Failed to retrieve prescriptions
+                  request_id:
+                    type: string
+                    example: REQ-PRESCRIPTION-1733400000000
+                  status:
+                    type: integer
+                    example: 500
+                  apiName:
+                    type: string
+                    example: PrescriptionDetail
 
     post:
-      summary: Create a prescription for a patient
-      description: Creates a new medication prescription associated with a patient and doctor.
+      summary: Create a prescription for the authenticated patient
       tags:
         - Prescriptions
-      parameters:
-        - name: user_id
-          in: path
-          required: true
-          description: The ID of the patient receiving the prescription
-          schema:
-            type: integer
-          example: 503
+      description: Creates a medication prescription for the authenticated patient.
       requestBody:
         required: true
         content:
@@ -1098,25 +1048,17 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /appointments/{user_id}:
+  /appointments:
     get:
-      summary: Get user appointments
+      summary: Get appointments for the authenticated user
       description: |
-        Fetch appointments belonging to a specific user.
+        Fetch appointments for the user identified by the bearer token.
         Optionally filter appointments by status.
-        Results are grouped by appointment status.
+        Fields that are not stored use a random fallback value.
       tags:
         - Appointments
 
       parameters:
-        - name: user_id
-          in: path
-          required: true
-          description: Unique ID of the user
-          schema:
-            type: integer
-          example: 502
-
         - name: status
           in: query
           required: false
@@ -1137,39 +1079,25 @@ paths:
               schema:
                 type: object
                 properties:
-                  user_id:
-                    type: string
-                    example: "123"
                   data:
                     type: object
-                    additionalProperties:
-                      type: array
-                      items:
-                        type: object
-                        properties:
-                          id:
-                            type: integer
-                            example: 1
-                          user_id:
-                            type: string
-                            example: "123"
-                          status:
-                            type: string
-                            example: scheduled
-                example:
-                  user_id: "123"
-                  data:
-                    scheduled:
-                      - id: 1
-                        user_id: "123"
-                        status: scheduled
-                      - id: 2
-                        user_id: "123"
-                        status: scheduled
-                    completed:
-                      - id: 3
-                        user_id: "123"
-                        status: completed
+                    properties:
+                      appointments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AppointmentListItem'
+                  error_message:
+                    type: ["string", "null"]
+                    example: null
+                  request_id:
+                    type: string
+                    example: REQ-APPOINTMENT-1733400000000
+                  status:
+                    type: integer
+                    example: 200
+                  apiName:
+                    type: string
+                    example: UpComingAppointment
 
         "400":
           description: Invalid request parameters
@@ -1192,18 +1120,9 @@ paths:
                     type: string
     post:
       summary: Create a new appointment
-      description: Allows a patient to book an appointment with a doctor.
+      description: Books an appointment for the authenticated patient.
       tags:
         - Appointments
-
-      parameters:
-        - name: user_id
-          in: path
-          required: true
-          description: ID of the patient booking the appointment
-          schema:
-            type: integer
-            example: 1
 
       requestBody:
         required: true
@@ -1243,7 +1162,7 @@ paths:
                     $ref: "#/components/schemas/Appointment"
 
         "400":
-          description: Invalid user ID, doctor ID, or appointment date
+          description: Invalid doctor ID or appointment date
           content:
             application/json:
               schema:
@@ -1359,7 +1278,7 @@ paths:
                 email:
                   type: string
                   format: email
-                  example: lucious65@yahoo.com
+                  example: Lucious65@yahoo.com
                 password:
                   type: string
                   format: password
@@ -1542,14 +1461,13 @@ paths:
                     type: string
                     example: Authorization token is required
 
-  /users/{user_id}:
+  /users/me:
     get:
       tags:
         - Users
-      summary: Get user profile
+      summary: Get the authenticated user profile
       operationId: getUserById
-      parameters:
-        - $ref: '#/components/parameters/UserId'
+      description: Returns the profile for the user identified by the bearer token.
       responses:
         '200':
           description: User profile retrieved successfully
@@ -1570,10 +1488,9 @@ paths:
     put:
       tags:
         - Users
-      summary: Update user profile
+      summary: Update the authenticated user profile
       operationId: updateUser
-      parameters:
-        - $ref: '#/components/parameters/UserId'
+      description: Updates the profile for the user identified by the bearer token.
       requestBody:
         required: true
         content:
@@ -1605,45 +1522,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
-  /users/{user_id}/appointments:
-    get:
-      tags:
-        - Users
-        - Appointments
-      summary: Get user's appointment history
-      operationId: getUserAppointments
-      parameters:
-        - $ref: '#/components/parameters/UserId'
-        - name: status
-          in: query
-          schema:
-            $ref: '#/components/schemas/AppointmentStatus'
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
-      responses:
-        '200':
-          description: User appointment history retrieved successfully
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          appointments:
-                            type: array
-                            items:
-                              $ref: '#/components/schemas/Appointment'
-                          pagination:
-                            $ref: '#/components/schemas/Pagination'
-        '404':
-          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1917,6 +1795,131 @@ components:
             distance_km:
               type: number
               description: Distance from the supplied coordinates in kilometers.
+
+    AppointmentListItem:
+      type: object
+      description: |
+        Appointment list item. doctorImageUrl is not stored and uses a random
+        image URL. cancellationReason is a random reason when the appointment
+        is cancelled, otherwise null. cancelledDate uses updated_at when
+        cancelled, otherwise null.
+      properties:
+        bookingDate:
+          type: string
+          example: "2026-12-08"
+        bookingID:
+          type: string
+          example: BK-20261208-1001
+        cancellationReason:
+          type: ["string", "null"]
+          example: null
+        cancelledDate:
+          type: ["string", "null"]
+          example: null
+        doctorID:
+          type: string
+          example: DOC-101
+        doctorImageUrl:
+          type: string
+          example: https://example.com/images/doctor1.jpg
+        doctorName:
+          type: string
+          example: Dr. Ahmed Khan
+        doctorSpecialty:
+          type: string
+          example: Cardiologist
+        endTime:
+          type: string
+          description: Thirty minutes after the appointment start. Random time when the start is missing.
+          example: 11:30 AM
+        isAttended:
+          type: string
+          enum: ["Yes", "No"]
+          example: "No"
+        startTime:
+          type: string
+          example: 11:00 AM
+
+    PrescriptionDetail:
+      type: object
+      description: |
+        Prescription list item. genericName is not stored, so it uses a fallback.
+      properties:
+        brandName:
+          type: string
+          description: Medication name from med_name. Fallback is "Unknown medication".
+          example: Omeprazole
+        doctorName:
+          type: string
+          description: Doctor name. Fallback is "Doctor" when the doctor row is missing.
+          example: Dr. Sarah Johnson
+        doctorSpecialty:
+          type: string
+          description: Formatted specialization. Fallback is "General Practitioner".
+          example: Cardiologist
+        dosage:
+          type: string
+          description: Dosage text. Fallback is "Not available".
+          example: 20mg
+        frequency:
+          type: string
+          description: Derived from morning, afternoon, and evening flags. Fallback is "As prescribed".
+          example: Twice a day
+        genericName:
+          type: string
+          description: Not stored. Always "Not available".
+          example: Not available
+        visitDate:
+          type: string
+          description: Prescription start date. Fallback is "Not available".
+          example: "2026-11-05"
+        visitNo:
+          type: string
+          description: Prescription id prefixed with VIS-. Fallback is "VIS-UNKNOWN".
+          example: VIS-1
+
+    DoctorListItem:
+      type: object
+      description: |
+        Doctor list item. Fields that are not stored on the doctors table
+        use a fallback value.
+      properties:
+        aboutDoctor:
+          type: string
+          description: Doctor about text. Fallback is "Registered doctor with qualified skills."
+          example: General practitioner providing comprehensive primary healthcare.
+        doctorExperience:
+          type: string
+          description: Not stored. Always "Not available".
+          example: Not available
+        doctorID:
+          type: string
+          description: Doctor id prefixed with DOC-. Fallback is "DOC-UNKNOWN".
+          example: DOC-4
+        doctorImageUrl:
+          type: string
+          description: Not stored. Always an empty string.
+          example: ""
+        doctorName:
+          type: string
+          description: Full name prefixed with Dr. Fallback is "Doctor".
+          example: Dr. Sarah Johnson
+        doctorType:
+          type: string
+          description: General Practitioner or Specialist, derived from specialization. Fallback is "Specialist".
+          example: General Practitioner
+        specialtyID:
+          type: string
+          description: Specialization code prefixed with SPEC-. Fallback is "SPEC-UNKNOWN".
+          example: SPEC-GENERAL_PRACTITIONER
+        specialtyImageURL:
+          type: string
+          description: Not stored. Always an empty string.
+          example: ""
+        specialtyName:
+          type: string
+          description: Formatted specialization name. Fallback is "General Practitioner".
+          example: General Practitioner
 
     Doctor:
       type: object
