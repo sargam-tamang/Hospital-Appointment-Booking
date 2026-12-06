@@ -1,26 +1,19 @@
 import { useEffect, useState } from "react";
-import { cancelAppointment, getAppointments } from "../api.js";
-import { usePatient } from "../PatientContext.jsx";
-
-function formatWhen(value) {
-  return new Date(value).toLocaleString();
-}
+import { appointmentNumericId, cancelAppointment, getAppointments } from "../api.js";
 
 export default function AppointmentsPage() {
-  const { patientId } = usePatient();
-  const [grouped, setGrouped] = useState({});
+  const [appointments, setAppointments] = useState([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   async function load() {
-    if (!patientId) return;
     setLoading(true);
     setError("");
     try {
-      const payload = await getAppointments(patientId, status);
-      setGrouped(payload.data || {});
+      const payload = await getAppointments(status);
+      setAppointments(payload.data?.appointments || []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -30,9 +23,14 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     load();
-  }, [patientId, status]);
+  }, [status]);
 
-  async function onCancel(id) {
+  async function onCancel(bookingID) {
+    const id = appointmentNumericId(bookingID);
+    if (!id) {
+      setError("This appointment cannot be cancelled because its id is missing.");
+      return;
+    }
     setNotice("");
     setError("");
     try {
@@ -44,14 +42,12 @@ export default function AppointmentsPage() {
     }
   }
 
-  const statuses = Object.keys(grouped);
-
   return (
     <section className="stack">
       <div className="hero">
         <div>
           <h1>Your appointments</h1>
-          <p className="meta">Grouped by status from the appointments API.</p>
+          <p className="meta">Visits for the signed-in patient.</p>
         </div>
         <label>
           Filter status
@@ -67,38 +63,57 @@ export default function AppointmentsPage() {
       {error && <div className="alert">{error}</div>}
       {notice && <div className="ok">{notice}</div>}
       {loading && <p className="muted">Loading appointments…</p>}
-      {!loading && statuses.length === 0 && (
-        <p className="muted">No appointments for this patient yet.</p>
+      {!loading && appointments.length === 0 && (
+        <p className="muted">No appointments yet.</p>
       )}
 
-      {statuses.map((group) => (
-        <div key={group}>
-          <h2 className="group-title">{group}</h2>
-          <div className="grid">
-            {(grouped[group] || []).map((appointment) => (
-              <article className="card" key={appointment.id}>
-                <span className={`badge ${group === "cancelled" ? "bad" : group === "scheduled" ? "warn" : ""}`}>
-                  {appointment.status}
-                </span>
-                <h3>Visit #{appointment.id}</h3>
-                <p className="meta">Doctor #{appointment.doctor_id}</p>
-                <p>{formatWhen(appointment.appointment_at)}</p>
-                {appointment.status === "scheduled" && (
-                  <div className="actions">
-                    <button
-                      className="btn danger"
-                      type="button"
-                      onClick={() => onCancel(appointment.id)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        </div>
-      ))}
+      <div className="grid">
+        {appointments.map((appointment) => {
+          const cancelled = Boolean(appointment.cancelledDate || appointment.cancellationReason);
+          return (
+            <article className="card" key={appointment.bookingID}>
+              <span className={`badge ${cancelled ? "bad" : appointment.isAttended === "Yes" ? "" : "warn"}`}>
+                {appointment.isAttended === "Yes" ? "Attended" : cancelled ? "Cancelled" : "Upcoming"}
+              </span>
+              {appointment.doctorImageUrl ? (
+                <img
+                  className="avatar"
+                  src={appointment.doctorImageUrl}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              ) : null}
+              <h3>{appointment.doctorName}</h3>
+              <p className="meta">{appointment.doctorSpecialty}</p>
+              <p>
+                {appointment.bookingDate} · {appointment.startTime}–{appointment.endTime}
+              </p>
+              <p className="meta">
+                {appointment.bookingID} · {appointment.doctorID}
+              </p>
+              {cancelled && (
+                <p className="meta">
+                  {appointment.cancellationReason || "Cancelled"}
+                  {appointment.cancelledDate ? ` · ${appointment.cancelledDate}` : ""}
+                </p>
+              )}
+              {!cancelled && appointment.isAttended !== "Yes" && (
+                <div className="actions">
+                  <button
+                    className="btn danger"
+                    type="button"
+                    onClick={() => onCancel(appointment.bookingID)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }

@@ -1,13 +1,19 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { usePatient } from "./PatientContext.jsx";
+import { useAuth } from "./AuthContext.jsx";
+import HomePage from "./pages/HomePage.jsx";
 import DoctorsPage from "./pages/DoctorsPage.jsx";
 import DoctorPage from "./pages/DoctorPage.jsx";
 import AppointmentsPage from "./pages/AppointmentsPage.jsx";
 import PrescriptionsPage from "./pages/PrescriptionsPage.jsx";
 import ChatPage from "./pages/ChatPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
 
-export default function App() {
-  const { users, patient, patientId, setPatientId, loading, error } = usePatient();
+function ProtectedLayout() {
+  const { user, logout } = useAuth();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
   return (
     <div className="shell">
@@ -23,36 +29,29 @@ export default function App() {
 
         <nav className="nav">
           <NavLink to="/" end>
-            Doctors
+            Home
           </NavLink>
+          <NavLink to="/doctors">Doctors</NavLink>
           <NavLink to="/appointments">Appointments</NavLink>
           <NavLink to="/prescriptions">Prescriptions</NavLink>
           <NavLink to="/chat">Assistant</NavLink>
         </nav>
 
-        <select
-          className="patient-select"
-          value={patientId || ""}
-          onChange={(event) => setPatientId(Number(event.target.value))}
-          disabled={loading}
-        >
-          {users.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.name} (#{user.id})
-            </option>
-          ))}
-        </select>
+        <div className="session">
+          <span className="muted">
+            {user.name}
+            <br />
+            {user.email}
+          </span>
+          <button className="btn secondary" type="button" onClick={logout}>
+            Log out
+          </button>
+        </div>
       </header>
 
-      {error && <div className="alert">{error}</div>}
-      {patient && (
-        <p className="muted" style={{ marginBottom: "1rem" }}>
-          Booking as {patient.name} · {patient.email}
-        </p>
-      )}
-
       <Routes>
-        <Route path="/" element={<DoctorsPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/doctors" element={<DoctorsPage />} />
         <Route path="/doctors/:id" element={<DoctorPage />} />
         <Route path="/appointments" element={<AppointmentsPage />} />
         <Route path="/prescriptions" element={<PrescriptionsPage />} />
@@ -60,5 +59,20 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
+  );
+}
+
+export default function App() {
+  const { ready } = useAuth();
+
+  if (!ready) {
+    return <p className="muted shell">Checking your session…</p>;
+  }
+
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/*" element={<ProtectedLayout />} />
+    </Routes>
   );
 }
