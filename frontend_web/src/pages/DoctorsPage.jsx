@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getDoctors } from "../api.js";
+import { doctorNumericId, getAppointmentDoctors, getDoctors } from "../api.js";
 
 const SPECIALTIES = [
   "general_practitioner",
@@ -10,79 +10,125 @@ const SPECIALTIES = [
 ];
 
 const DEFAULTS = {
-  lat: 51.5048,
-  lng: 0.0583,
-  radiusKm: 100,
-  speciality: "",
+  address: "University of east london",
+  radiusKm: 20,
+  speciality: "general_practitioner",
 };
 
-function formatDistance(meters) {
-  if (meters == null) return "Distance unknown";
-  if (meters < 1000) return `${Math.round(meters)} m away`;
-  return `${(meters / 1000).toFixed(1)} km away`;
+function DoctorCard({ doctor }) {
+  const id = doctorNumericId(doctor.doctorID);
+
+  return (
+    <article className="card">
+      {doctor.doctorImageUrl ? (
+        <img
+          className="avatar"
+          src={doctor.doctorImageUrl}
+          alt=""
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+        />
+      ) : null}
+      {doctor.specialtyName ? <span className="badge">{doctor.specialtyName}</span> : null}
+      <h2>{doctor.doctorName}</h2>
+      {(doctor.doctorType || doctor.doctorExperience) && (
+        <p className="meta">
+          {[doctor.doctorType, doctor.doctorExperience].filter(Boolean).join(" · ")}
+        </p>
+      )}
+      {doctor.aboutDoctor ? <p>{doctor.aboutDoctor}</p> : null}
+      <div className="actions">
+        {id ? (
+          <Link className="btn" to={`/doctors/${id}`}>
+            View and book
+          </Link>
+        ) : (
+          <span className="muted">Doctor id unavailable</span>
+        )}
+      </div>
+    </article>
+  );
 }
 
 export default function DoctorsPage() {
   const [filters, setFilters] = useState(DEFAULTS);
+  const [knownDoctors, setKnownDoctors] = useState([]);
+  const [knownLoading, setKnownLoading] = useState(true);
+  const [knownError, setKnownError] = useState("");
+  const [searchQuery, setSearchQuery] = useState(null);
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState({ data: [], totalPages: 1, currentPage: 1 });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [result, setResult] = useState({ doctors: [], totalPages: 1, currentPage: 1 });
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
   function update(field, value) {
     setFilters((current) => ({ ...current, [field]: value }));
   }
 
-  function useMyLocation() {
-    if (!navigator.geolocation) {
-      setError("Geolocation is not available in this browser.");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setFilters((current) => ({
-          ...current,
-          lat: Number(position.coords.latitude.toFixed(4)),
-          lng: Number(position.coords.longitude.toFixed(4)),
-        }));
-      },
-      () => setError("Could not read your location. Using UEL London defaults.")
-    );
-  }
-
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
+    setKnownLoading(true);
+    setKnownError("");
+
+    getAppointmentDoctors()
+      .then((doctors) => {
+        if (!cancelled) setKnownDoctors(doctors);
+      })
+      .catch((err) => {
+        if (!cancelled) setKnownError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setKnownLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!searchQuery) return undefined;
+
+    let cancelled = false;
+    setSearching(true);
+    setSearchError("");
 
     getDoctors({
-      lat: filters.lat,
-      lng: filters.lng,
-      radius: Number(filters.radiusKm) * 1000,
-      speciality: filters.speciality,
+      address: searchQuery.address,
+      radius: Number(searchQuery.radiusKm) * 1000,
+      speciality: searchQuery.speciality,
       page,
       limit: 9,
     })
       .then((payload) => {
         if (!cancelled) {
           setResult({
-            data: payload.data || [],
+            doctors: payload.data?.doctors || [],
             totalPages: payload.totalPages || 1,
             currentPage: payload.currentPage || page,
           });
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
+        if (!cancelled) setSearchError(err.message);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSearching(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [filters, page]);
+  }, [searchQuery, page]);
+
+  function onSearch(event) {
+    event.preventDefault();
+    setSearching(true);
+    setSearchError("");
+    setPage(1);
+    setSearchQuery({ ...filters });
+  }
 
   return (
     <>
@@ -91,27 +137,15 @@ export default function DoctorsPage() {
           <p className="badge">Nearby care</p>
           <h1>Find a doctor close to you</h1>
           <p className="meta">
-            Search uses the hospital location API. Defaults to UEL London if you
-            do not share a location.
+            Doctors from your appointments are shown first. A database search runs only when you click Search.
           </p>
         </div>
-        <div className="filters">
+        <form className="filters" onSubmit={onSearch}>
           <label>
-            Latitude
+            Address
             <input
-              type="number"
-              step="0.0001"
-              value={filters.lat}
-              onChange={(event) => update("lat", event.target.value)}
-            />
-          </label>
-          <label>
-            Longitude
-            <input
-              type="number"
-              step="0.0001"
-              value={filters.lng}
-              onChange={(event) => update("lng", event.target.value)}
+              value={filters.address}
+              onChange={(event) => update("address", event.target.value)}
             />
           </label>
           <label>
@@ -121,20 +155,14 @@ export default function DoctorsPage() {
               min="1"
               max="100"
               value={filters.radiusKm}
-              onChange={(event) => {
-                setPage(1);
-                update("radiusKm", event.target.value);
-              }}
+              onChange={(event) => update("radiusKm", event.target.value)}
             />
           </label>
           <label>
             Speciality
             <select
               value={filters.speciality}
-              onChange={(event) => {
-                setPage(1);
-                update("speciality", event.target.value);
-              }}
+              onChange={(event) => update("speciality", event.target.value)}
             >
               <option value="">Any speciality</option>
               {SPECIALTIES.map((item) => (
@@ -144,61 +172,63 @@ export default function DoctorsPage() {
               ))}
             </select>
           </label>
-        </div>
-        <div className="actions">
-          <button className="btn secondary" type="button" onClick={useMyLocation}>
-            Use my location
-          </button>
-        </div>
+          <div className="actions">
+            <button className="btn" type="submit" disabled={searching}>
+              {searching ? "Searching…" : "Search"}
+            </button>
+          </div>
+        </form>
       </section>
 
-      {error && <div className="alert">{error}</div>}
-      {loading && <p className="muted">Loading nearby doctors…</p>}
-      {!loading && result.data.length === 0 && (
-        <p className="muted">No doctors found in this radius.</p>
+      <h2 className="group-title">Your doctors</h2>
+      {knownError && <div className="alert">{knownError}</div>}
+      {knownLoading && <p className="muted">Loading doctors from your appointments…</p>}
+      {!knownLoading && knownDoctors.length === 0 && (
+        <p className="muted">No appointment doctors yet. Search to find one nearby.</p>
       )}
-
       <div className="grid">
-        {result.data.map((doctor) => (
-          <article className="card" key={doctor.id}>
-            <span className="badge">{doctor.specialization?.replaceAll("_", " ")}</span>
-            <h2>
-              Dr. {doctor.first_name} {doctor.last_name}
-            </h2>
-            <p className="meta">{doctor.hospital_name}</p>
-            <p className="meta">{formatDistance(doctor.distance_meters)}</p>
-            <p>{doctor.about}</p>
-            <div className="actions">
-              <Link className="btn" to={`/doctors/${doctor.id}`}>
-                View and book
-              </Link>
-            </div>
-          </article>
+        {knownDoctors.map((doctor) => (
+          <DoctorCard key={doctor.doctorID} doctor={doctor} />
         ))}
       </div>
 
-      {result.totalPages > 1 && (
-        <div className="actions" style={{ marginTop: "1.25rem" }}>
-          <button
-            className="btn secondary"
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((value) => value - 1)}
-          >
-            Previous
-          </button>
-          <span className="muted">
-            Page {result.currentPage} of {result.totalPages}
-          </span>
-          <button
-            className="btn secondary"
-            type="button"
-            disabled={page >= result.totalPages}
-            onClick={() => setPage((value) => value + 1)}
-          >
-            Next
-          </button>
-        </div>
+      {searchQuery && (
+        <>
+          <h2 className="group-title">Search results</h2>
+          {searchError && <div className="alert">{searchError}</div>}
+          {searching && <p className="muted">Searching doctors…</p>}
+          {!searching && result.doctors.length === 0 && (
+            <p className="muted">No doctors found for this search.</p>
+          )}
+          <div className="grid">
+            {result.doctors.map((doctor) => (
+              <DoctorCard key={doctor.doctorID} doctor={doctor} />
+            ))}
+          </div>
+          {result.totalPages > 1 && (
+            <div className="actions" style={{ marginTop: "1.25rem" }}>
+              <button
+                className="btn secondary"
+                type="button"
+                disabled={page <= 1 || searching}
+                onClick={() => setPage((value) => value - 1)}
+              >
+                Previous
+              </button>
+              <span className="muted">
+                Page {result.currentPage} of {result.totalPages}
+              </span>
+              <button
+                className="btn secondary"
+                type="button"
+                disabled={page >= result.totalPages || searching}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
       )}
     </>
   );
