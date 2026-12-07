@@ -1,7 +1,5 @@
-import { latLngToCell } from "h3-js";
 import db from "../src/db/knex.js";
-
-const H3_RESOLUTION = 6;
+import { getH3Index } from "../src/utils/h3.js";
 
 const indexHospitals = async () => {
   const hospitals = await db("hospitals").select("id", "latitude", "longitude");
@@ -25,21 +23,25 @@ const indexHospitals = async () => {
       continue;
     }
 
-    const h3Res6 = latLngToCell(latitude, longitude, H3_RESOLUTION);
-
     await db("hospitals").where({ id: hospital.id }).update({
-      h3_res6: h3Res6,
+      h3_res6: getH3Index(latitude, longitude),
+      location: db.raw("ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography", [
+        longitude,
+        latitude,
+      ]),
     });
 
     updated += 1;
   }
 
-  console.log(`Updated h3_res6 for ${updated} hospitals (${skipped} skipped).`);
+  console.log(
+    `Updated location and h3_res6 for ${updated} hospitals (${skipped} skipped).`
+  );
 };
 
 indexHospitals()
   .catch((error) => {
-    console.error("Failed to index hospitals with H3 res 6:", error);
+    console.error("Failed to populate hospital location and h3_res6:", error);
     process.exitCode = 1;
   })
   .finally(async () => {
