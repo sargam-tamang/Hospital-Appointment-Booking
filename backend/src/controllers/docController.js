@@ -3,7 +3,7 @@ import redis from "../redis/redis.js";
 import { getLatLngFromAddress } from "../utils/geocode.js";
 import { getH3Index, getNeighbouringCells } from "../utils/h3.js";
 
-const CACHE_TTL = 10 * 24 * 60 * 60 * 1000; //10 days
+const CACHE_TTL = 10 * 24 * 60 * 60; // 10 days, in seconds
 
 const DOCTOR_FIELD_FALLBACKS = {
     aboutDoctor: "Registered doctor with qualified skills.",
@@ -87,7 +87,7 @@ const setCachedDoctors = async (key, value) => {
 const unionNeighbouringCellsDoctors = async (h3Index, speciality) => {
     const cacheKey = `doctors:${h3Index}:${speciality || "all"}`;
     const cachedDoctors = await getCachedDoctors(cacheKey);
-    if (cachedDoctors) {
+    if (Array.isArray(cachedDoctors) && cachedDoctors.length > 0) {
         return cachedDoctors;
     }
 
@@ -110,7 +110,9 @@ const unionNeighbouringCellsDoctors = async (h3Index, speciality) => {
     }
 
     const neighbouringCellsDoctors = await query;
-    await setCachedDoctors(cacheKey, neighbouringCellsDoctors);
+    if (neighbouringCellsDoctors.length > 0) {
+        await setCachedDoctors(cacheKey, neighbouringCellsDoctors);
+    }
     return neighbouringCellsDoctors;
 };
 

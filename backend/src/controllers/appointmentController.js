@@ -163,15 +163,17 @@ export const createAppointment = async(req, res) =>{
           });
         }
     
-        // Check if user exists
+        const email = typeof req.user?.email === "string" ? req.user.email : "";
         const user = await db("users")
-          .where({ id: user_id })
+          .where((builder) => {
+            builder.where("id", user_id);
+            if (email) builder.orWhere("email", email);
+          })
           .first();
-    
+
         if (!user) {
-          return res.status(404).json({
-            status_code: 400,
-            message: "User not found",
+          return res.status(401).json({
+            error: "Please log in again",
           });
         }
     
@@ -192,7 +194,7 @@ export const createAppointment = async(req, res) =>{
     
         const [appointment] = await db("appointments")
           .insert({
-            user_id,
+            user_id: user.id,
             doctor_id: Number(doctor_id),
             appointment_at: appointmentDate,
             status: "scheduled",
