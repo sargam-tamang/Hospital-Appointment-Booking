@@ -10,6 +10,7 @@
     "build": "npm install",
     "migrate": "knex migrate:latest",
     "seed": "knex seed:run",
+    "ingest:knowledge": "node ../RAG/ingest.js",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
   },
   "dependencies": {
