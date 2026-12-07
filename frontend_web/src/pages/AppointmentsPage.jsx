@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { appointmentNumericId, cancelAppointment, getAppointments } from "../api.js";
+import Icon from "../Icons.jsx";
 
 export default function AppointmentsPage() {
   const [appointments, setAppointments] = useState([]);
@@ -46,7 +47,7 @@ export default function AppointmentsPage() {
     <section className="stack">
       <div className="hero">
         <div>
-          <h1>Your appointments</h1>
+          <h1 className="title-row"><Icon name="calendar" /> Your appointments</h1>
           <p className="meta">Visits for the signed-in patient.</p>
         </div>
         <label>

@@ -147,7 +147,10 @@ export function createPrescription(body) {
 }
 
 export function askChat(question) {
-  return request(`/chat?question=${encodeURIComponent(question)}`);
+  return request("/chat", {
+    method: "POST",
+    body: JSON.stringify({ question }),
+  });
 }
 
 export function doctorNumericId(doctorID) {

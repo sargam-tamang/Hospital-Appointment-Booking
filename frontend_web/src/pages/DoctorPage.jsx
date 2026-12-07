@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { createAppointment, getDoctor } from "../api.js";
+import Icon from "../Icons.jsx";
 
 function defaultSlot() {
   const date = new Date();
@@ -73,7 +74,7 @@ export default function DoctorPage() {
       </section>
 
       <form className="card" onSubmit={book}>
-        <h2>Book a visit</h2>
+        <h2 className="title-row"><Icon name="calendar" /> Book a visit</h2>
         <p className="meta">The time must be in the future.</p>
         {error && <div className="alert">{error}</div>}
         {success && <div className="ok">{success}</div>}

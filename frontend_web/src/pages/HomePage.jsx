@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getHomepage } from "../api.js";
+import Icon from "../Icons.jsx";
 
 export default function HomePage() {
   const [home, setHome] = useState(null);
@@ -39,7 +40,7 @@ export default function HomePage() {
         </div>
         <div className="actions">
           <Link className="btn" to="/doctors">
-            Find a doctor
+            <Icon name="search" /> Find a doctor
           </Link>
         </div>
       </div>
@@ -51,7 +52,7 @@ export default function HomePage() {
         <div className="split">
           <article className="card">
             <span className="badge">{header.doctorSpecialty}</span>
-            <h2>Latest prescription</h2>
+            <h2 className="title-row"><Icon name="pill" /> Latest prescription</h2>
             <p>{header.doctorName}</p>
             <p className="meta">
               {header.visitDate} · {header.visitNo}
@@ -72,7 +73,7 @@ export default function HomePage() {
           </article>
 
           <article className="card stack">
-            <h2>Upcoming</h2>
+            <h2 className="title-row"><Icon name="calendar" /> Upcoming</h2>
             {upcoming.map((visit) => (
               <div key={visit.bookingID}>
                 <strong>{visit.doctorName}</strong>

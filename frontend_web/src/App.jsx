@@ -7,6 +7,7 @@ import AppointmentsPage from "./pages/AppointmentsPage.jsx";
 import PrescriptionsPage from "./pages/PrescriptionsPage.jsx";
 import ChatPage from "./pages/ChatPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import Icon from "./Icons.jsx";
 
 function ProtectedLayout() {
   const { user, logout } = useAuth();
@@ -19,32 +20,43 @@ function ProtectedLayout() {
     <div className="shell">
       <header className="topbar">
         <NavLink to="/" className="brand">
-          <div className="mark">N</div>
+          <div className="mark">+</div>
           <div>
-            <strong>Northwell Clinic</strong>
+            <strong>Appointment booking</strong>
             <br />
-            <small>Appointment booking</small>
+            <small>Hospital visits</small>
           </div>
         </NavLink>
 
         <nav className="nav">
           <NavLink to="/" end>
-            Home
+            <Icon name="home" /> Home
           </NavLink>
-          <NavLink to="/doctors">Doctors</NavLink>
-          <NavLink to="/appointments">Appointments</NavLink>
-          <NavLink to="/prescriptions">Prescriptions</NavLink>
-          <NavLink to="/chat">Assistant</NavLink>
+          <NavLink to="/doctors">
+            <Icon name="stethoscope" /> Doctors
+          </NavLink>
+          <NavLink to="/appointments">
+            <Icon name="calendar" /> Appointments
+          </NavLink>
+          <NavLink to="/prescriptions">
+            <Icon name="pill" /> Prescriptions
+          </NavLink>
+          <NavLink to="/chat">
+            <Icon name="chat" /> Assistant
+          </NavLink>
         </nav>
 
         <div className="session">
-          <span className="muted">
-            {user.name}
-            <br />
-            {user.email}
+          <span className="muted session-user">
+            <Icon name="user" />
+            <span>
+              {user.name}
+              <br />
+              {user.email}
+            </span>
           </span>
           <button className="btn secondary" type="button" onClick={logout}>
-            Log out
+            <Icon name="logout" /> Log out
           </button>
         </div>
       </header>

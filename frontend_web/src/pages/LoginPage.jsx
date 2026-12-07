@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
+import Icon from "../Icons.jsx";
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -32,11 +33,11 @@ export default function LoginPage() {
     <div className="login-wrap">
       <form className="card login-card stack" onSubmit={onSubmit}>
         <div className="brand">
-          <div className="mark">N</div>
+          <div className="mark">+</div>
           <div>
-            <strong>Northwell Clinic</strong>
+            <strong>Appointment booking</strong>
             <br />
-            <small>Sign in to book care</small>
+            <small>Sign in to book a visit</small>
           </div>
         </div>
         <h1>Welcome back</h1>
@@ -63,7 +64,7 @@ export default function LoginPage() {
           />
         </label>
         <button className="btn" type="submit" disabled={saving}>
-          {saving ? "Signing in…" : "Log in"}
+          <Icon name="lock" /> {saving ? "Signing in…" : "Log in"}
         </button>
       </form>
     </div>

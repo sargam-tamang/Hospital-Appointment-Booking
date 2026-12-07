@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPrescription, getPrescriptions } from "../api.js";
+import Icon from "../Icons.jsx";
 
 const EMPTY_FORM = {
   doctor_id: "",
@@ -75,7 +76,7 @@ export default function PrescriptionsPage() {
     <div className="split">
       <section className="stack">
         <div className="hero">
-          <h1>Prescriptions</h1>
+          <h1 className="title-row"><Icon name="pill" /> Prescriptions</h1>
           <p className="meta">Medications for the signed-in patient.</p>
         </div>
         {error && <div className="alert">{error}</div>}

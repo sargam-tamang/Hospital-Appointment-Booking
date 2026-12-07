@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { doctorNumericId, getAppointmentDoctors, getDoctors } from "../api.js";
+import Icon from "../Icons.jsx";
 
 const SPECIALTIES = [
   "general_practitioner",
@@ -174,13 +175,13 @@ export default function DoctorsPage() {
           </label>
           <div className="actions">
             <button className="btn" type="submit" disabled={searching}>
-              {searching ? "Searching…" : "Search"}
+              <Icon name="search" /> {searching ? "Searching…" : "Search"}
             </button>
           </div>
         </form>
       </section>
 
-      <h2 className="group-title">Your doctors</h2>
+      <h2 className="group-title title-row"><Icon name="stethoscope" /> Your doctors</h2>
       {knownError && <div className="alert">{knownError}</div>}
       {knownLoading && <p className="muted">Loading doctors from your appointments…</p>}
       {!knownLoading && knownDoctors.length === 0 && (
