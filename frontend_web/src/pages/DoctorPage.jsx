@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { createAppointment, getDoctor } from "../api.js";
-import { usePatient } from "../PatientContext.jsx";
 
 function defaultSlot() {
   const date = new Date();
@@ -13,7 +12,6 @@ function defaultSlot() {
 
 export default function DoctorPage() {
   const { id } = useParams();
-  const { patientId } = usePatient();
   const [doctor, setDoctor] = useState(null);
   const [slot, setSlot] = useState(defaultSlot);
   const [loading, setLoading] = useState(true);
@@ -43,13 +41,9 @@ export default function DoctorPage() {
     event.preventDefault();
     setError("");
     setSuccess("");
-    if (!patientId) {
-      setError("Select a patient first.");
-      return;
-    }
     setSaving(true);
     try {
-      await createAppointment(patientId, {
+      await createAppointment({
         doctor_id: Number(id),
         appointment_at: new Date(slot).toISOString(),
       });
@@ -67,7 +61,7 @@ export default function DoctorPage() {
   return (
     <div className="split">
       <section className="card">
-        <Link className="muted" to="/">
+        <Link className="muted" to="/doctors">
           ← Back to doctors
         </Link>
         <span className="badge">{doctor.specialization?.replaceAll("_", " ")}</span>

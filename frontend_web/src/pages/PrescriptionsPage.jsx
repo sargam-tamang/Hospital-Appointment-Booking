@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { createPrescription, getPrescriptions } from "../api.js";
-import { usePatient } from "../PatientContext.jsx";
 
 const EMPTY_FORM = {
   doctor_id: "",
@@ -16,7 +15,6 @@ const EMPTY_FORM = {
 };
 
 export default function PrescriptionsPage() {
-  const { patientId } = usePatient();
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [loading, setLoading] = useState(false);
@@ -29,12 +27,11 @@ export default function PrescriptionsPage() {
   }
 
   async function load() {
-    if (!patientId) return;
     setLoading(true);
     setError("");
     try {
-      const payload = await getPrescriptions(patientId);
-      setItems(payload.data || []);
+      const payload = await getPrescriptions();
+      setItems(payload.data?.prescriptionDetail || []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -44,7 +41,7 @@ export default function PrescriptionsPage() {
 
   useEffect(() => {
     load();
-  }, [patientId]);
+  }, []);
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -52,7 +49,7 @@ export default function PrescriptionsPage() {
     setError("");
     setNotice("");
     try {
-      await createPrescription(patientId, {
+      await createPrescription({
         doctor_id: Number(form.doctor_id),
         med_name: form.med_name,
         med_type: form.med_type,
@@ -79,23 +76,26 @@ export default function PrescriptionsPage() {
       <section className="stack">
         <div className="hero">
           <h1>Prescriptions</h1>
-          <p className="meta">Medications attached to the selected patient.</p>
+          <p className="meta">Medications for the signed-in patient.</p>
         </div>
         {error && <div className="alert">{error}</div>}
         {notice && <div className="ok">{notice}</div>}
         {loading && <p className="muted">Loading prescriptions…</p>}
         {items.map((item) => (
-          <article className="card" key={item.id}>
-            <h3>{item.med_name}</h3>
+          <article className="card" key={item.visitNo}>
+            <h3>{item.brandName}</h3>
             <p className="meta">
-              {item.med_type} · {item.dosage} · Doctor #{item.doctor_id}
+              {item.doctorName} · {item.doctorSpecialty}
             </p>
             <p>
-              {[item.morning && "Morning", item.afternoon && "Afternoon", item.evening && "Evening"]
-                .filter(Boolean)
-                .join(" · ")}
+              {item.dosage} · {item.frequency}
             </p>
-            {item.instructions && <p className="meta">{item.instructions}</p>}
+            <p className="meta">
+              {item.visitDate} · {item.visitNo}
+              {item.genericName && item.genericName !== "Not available"
+                ? ` · ${item.genericName}`
+                : ""}
+            </p>
           </article>
         ))}
       </section>
