@@ -749,7 +749,10 @@ paths:
     get:
       summary: Ask the chat assistant
       operationId: getRag
-      description: Sends a question to the RAG chat endpoint and returns an answer.
+      description: |
+        Answers a question from the RAG/knowledge folder.
+        Chroma supplies matching passages and Ollama writes the reply.
+        Add .md or .txt files under RAG/knowledge, then run npm run ingest:knowledge from backend.
       tags:
         - Chat
       parameters:
@@ -774,7 +777,7 @@ paths:
                     example: RAG fetched successfully
                   data:
                     type: string
-                    example: This is a test answer
+                    example: Patients sign in with email and password, then book a future visit with a doctor.
         "400":
           description: Question is missing
           content:
@@ -795,6 +798,58 @@ paths:
                   error:
                     type: string
                     example: Internal server error
+    post:
+      summary: Ask the chat assistant
+      operationId: postRag
+      description: Same answer as GET /chat. Send the question in the JSON body.
+      tags:
+        - Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question
+              properties:
+                question:
+                  type: string
+                  example: How do I book an appointment?
+      responses:
+        "200":
+          description: RAG fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: RAG fetched successfully
+                  data:
+                    type: string
+                    example: Choose a doctor and a future appointment time, then confirm the booking.
+        "400":
+          description: Question is missing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Question is required
+        "500":
+          description: Chroma or Ollama is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Cannot reach Ollama at http://localhost:11434
 
   # =================================================
   # PRESCRIPTIONS

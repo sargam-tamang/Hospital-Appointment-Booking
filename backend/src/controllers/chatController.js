@@ -1,15 +1,15 @@
+import { answerQuestion } from "../../../RAG/query.js";
 
-// GET /chat/rag
 export const getRag = async (req, res) => {
     try {
-        const question = req.query.question;
+        const question = String(req.query.question || req.body?.question || "").trim();
         if (!question) {
             return res.status(400).json({ error: "Question is required" });
         }
-        const answer = "This is a test answer";
+        const answer = await answerQuestion(question);
         return res.status(200).json({ message: "RAG fetched successfully", data: answer });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        return res.status(500).json({ error: error.message });
     }
 };
 
